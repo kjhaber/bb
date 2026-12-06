@@ -36,11 +36,12 @@ brew install kjhaber/tap/bb
 **tmux binding** (add to `~/.tmux.conf`):
 
 ```
-bind-key B display-popup -E -w '80%' -h '80%' 'bb tui --window "#{window_id}"'
+bind-key B display-popup -E -w '80%' -h '80%' 'bb tui'
 ```
 
-The popup can't tell which window it was opened over, so the binding passes it
-with `--window`.
+Inside the popup, bb asks tmux for the client's current window, which is the
+window under the popup. (`display-popup` does not expand formats such as
+`#{window_id}` in its command, so the window can't be passed in.)
 
 ### Build from source
 

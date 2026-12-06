@@ -47,6 +47,7 @@ func TestRestoreRequiresID(t *testing.T) {
 func TestShelveOutsideTmux(t *testing.T) {
 	t.Setenv("BB_DATA_DIR", t.TempDir())
 	t.Setenv("TMUX_PANE", "")
+	t.Setenv("TMUX", "")
 	err := cmdShelve(&bytes.Buffer{}, newApp(), nil)
 	if err == nil || !strings.Contains(err.Error(), "--window") {
 		t.Fatalf("got %v", err)
@@ -63,5 +64,20 @@ func TestShelveCommandWindow(t *testing.T) {
 	}
 	if !strings.HasPrefix(out.String(), "shelved ") || e.windowExists(win) {
 		t.Fatalf("out=%q exists=%v", out.String(), e.windowExists(win))
+	}
+}
+
+func TestResolveWindowIgnoresUnexpandedFormat(t *testing.T) {
+	e := newTestEnv(t)
+	want := strings.TrimSpace(tmuxOut(t, e.tm, "display-message", "-p", "-t", "=base:", "#{window_id}"))
+	t.Setenv("TMUX_PANE", "")
+	t.Setenv("TMUX", "/tmp/fake,1,0")
+	a := app{Tmux: e.tm}
+	got, err := a.resolveWindow("#{window_id}")
+	if err != nil || got != want {
+		t.Fatalf("got %q, %v; want %q", got, err, want)
+	}
+	if got, _ := a.resolveWindow("@42"); got != "@42" {
+		t.Fatalf("explicit window not used: %q", got)
 	}
 }

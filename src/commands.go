@@ -37,9 +37,10 @@ func newApp() app {
 	}
 }
 
-// resolveWindow returns the explicit window id or the window of $TMUX_PANE.
+// resolveWindow returns the explicit window id, or the current window. A value
+// containing "#{" is an unexpanded tmux format and is ignored.
 func (a app) resolveWindow(window string) (string, error) {
-	if window != "" {
+	if window != "" && !strings.Contains(window, "#{") {
 		return window, nil
 	}
 	w, err := a.Tmux.CurrentWindow()
@@ -151,10 +152,7 @@ func cmdTUI(a app, args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	origin := *window
-	if origin == "" {
-		origin, _ = a.Tmux.CurrentWindow()
-	}
+	origin, _ := a.resolveWindow(*window)
 	final, err := tea.NewProgram(NewModel(appActions{a}, origin), tea.WithAltScreen()).Run()
 	if err != nil {
 		return err

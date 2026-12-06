@@ -93,13 +93,18 @@ func fields(line string, n int) ([]string, error) {
 	return f, nil
 }
 
-// CurrentWindow returns the window id containing $TMUX_PANE.
+// CurrentWindow returns the window id containing $TMUX_PANE, or the current
+// client's window when running in a popup.
 func (t Tmux) CurrentWindow() (string, error) {
-	pane := os.Getenv("TMUX_PANE")
-	if pane == "" {
-		return "", errors.New("not running inside tmux (TMUX_PANE unset)")
+	if pane := os.Getenv("TMUX_PANE"); pane != "" {
+		return t.run("display-message", "-p", "-t", pane, "#{window_id}")
 	}
-	return t.run("display-message", "-p", "-t", pane, "#{window_id}")
+	if os.Getenv("TMUX") == "" {
+		return "", errors.New("not running inside tmux")
+	}
+	// In a display-popup there is no TMUX_PANE; without -t, tmux resolves the
+	// attached client's current window, i.e. the one under the popup.
+	return t.run("display-message", "-p", "#{window_id}")
 }
 
 // DescribeWindow returns the window's session, index, name, layout and panes.

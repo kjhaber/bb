@@ -131,8 +131,9 @@ func TestKillWindow(t *testing.T) {
 	}
 }
 
-func TestCurrentWindowRequiresTmuxPane(t *testing.T) {
+func TestCurrentWindowRequiresTmux(t *testing.T) {
 	t.Setenv("TMUX_PANE", "")
+	t.Setenv("TMUX", "")
 	if _, err := (Tmux{}).CurrentWindow(); err == nil {
 		t.Fatal("want error without TMUX_PANE")
 	}
@@ -142,5 +143,17 @@ func TestDefaultTmuxSocket(t *testing.T) {
 	t.Setenv("BB_TMUX_SOCKET", "sock1")
 	if DefaultTmux().Socket != "sock1" {
 		t.Fatal("socket not read from env")
+	}
+}
+
+// In a display-popup there is no TMUX_PANE; the client's current window is used.
+func TestCurrentWindowInPopup(t *testing.T) {
+	tm := newTestTmux(t)
+	want := strings.TrimSpace(tmuxOut(t, tm, "display-message", "-p", "-t", "=base:", "#{window_id}"))
+	t.Setenv("TMUX_PANE", "")
+	t.Setenv("TMUX", "/tmp/fake,1,0")
+	got, err := tm.CurrentWindow()
+	if err != nil || got != want {
+		t.Fatalf("got %q, %v; want %q", got, err, want)
 	}
 }
