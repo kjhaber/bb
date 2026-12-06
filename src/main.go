@@ -24,6 +24,8 @@ func run(args []string) error {
 		args = args[1:]
 	}
 	switch cmd {
+	case "tui":
+		return cmdTUI(newApp(), args)
 	case "shelve":
 		return cmdShelve(os.Stdout, newApp(), args)
 	case "list", "ls":

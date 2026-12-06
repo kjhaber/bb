@@ -8,6 +8,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 // app wires the core components from environment defaults.
@@ -120,6 +122,45 @@ func cmdRestore(w io.Writer, a app, args []string) error {
 	_, _ = fmt.Fprintf(w, "restored %s\n", res.WindowID)
 	if os.Getenv("TMUX") != "" {
 		return a.Tmux.SwitchClient(res.WindowID)
+	}
+	return nil
+}
+
+// appActions adapts app to the TUI's Actions interface.
+type appActions struct{ a app }
+
+func (x appActions) Load() ([]Item, error) { return x.a.Queue.Load() }
+
+func (x appActions) ShelveWindow(windowID string, force bool) error {
+	_, err := x.a.Shelver.ShelveWindow(windowID, force)
+	return err
+}
+
+func (x appActions) ShelveSession(windowID string, force bool) (int, error) {
+	entries, err := x.a.Shelver.ShelveSession(windowID, force)
+	return len(entries), err
+}
+
+func (x appActions) Restore(id string) (RestoreResult, error) { return x.a.Restorer.Restore(id) }
+
+func (x appActions) Delete(id string) error { return x.a.Queue.Delete(id) }
+
+func cmdTUI(a app, args []string) error {
+	fs := flag.NewFlagSet("tui", flag.ContinueOnError)
+	window := fs.String("window", "", "tmux window id the popup was opened over")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	origin := *window
+	if origin == "" {
+		origin, _ = a.Tmux.CurrentWindow()
+	}
+	final, err := tea.NewProgram(NewModel(appActions{a}, origin), tea.WithAltScreen()).Run()
+	if err != nil {
+		return err
+	}
+	if m, ok := final.(Model); ok && m.RestoredWindow() != "" && os.Getenv("TMUX") != "" {
+		return a.Tmux.SwitchClient(m.RestoredWindow())
 	}
 	return nil
 }
