@@ -24,11 +24,16 @@ func run(args []string) error {
 		args = args[1:]
 	}
 	switch cmd {
+	case "shelve":
+		return cmdShelve(os.Stdout, newApp(), args)
+	case "list", "ls":
+		return cmdList(os.Stdout, newApp(), args)
+	case "restore":
+		return cmdRestore(os.Stdout, newApp(), args)
 	case "version", "--version", "-v":
 		fmt.Println("bb version", version)
 		return nil
 	default:
-		_ = args
 		return fmt.Errorf("unknown command %q (try: tui, shelve, list, restore)", cmd)
 	}
 }
