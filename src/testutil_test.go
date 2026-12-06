@@ -15,11 +15,21 @@ var testSocketCounter atomic.Int64
 // newTestTmux starts an isolated tmux server with a "base" session and kills it on cleanup.
 func newTestTmux(t *testing.T) Tmux {
 	t.Helper()
+	return newTestTmuxShell(t, "/bin/sh")
+}
+
+// newTestTmuxShell is newTestTmux with a chosen default shell.
+func newTestTmuxShell(t *testing.T, shell string) Tmux {
+	t.Helper()
 	if _, err := exec.LookPath("tmux"); err != nil {
 		t.Skip("tmux not installed")
 	}
 	sock := fmt.Sprintf("bb-test-%d-%d", os.Getpid(), testSocketCounter.Add(1))
-	out, err := exec.Command("tmux", "-L", sock, "-f", "/dev/null", "new-session", "-d", "-s", "base", "-x", "200", "-y", "50").CombinedOutput()
+	conf := filepath.Join(t.TempDir(), "tmux.conf")
+	if err := os.WriteFile(conf, []byte("set -g default-shell "+shell+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("tmux", "-L", sock, "-f", conf, "new-session", "-d", "-s", "base", "-x", "200", "-y", "50").CombinedOutput()
 	if err != nil {
 		t.Fatalf("start tmux: %v: %s", err, out)
 	}

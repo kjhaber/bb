@@ -277,3 +277,25 @@ func TestRestorePaneOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestRestoreWithLoginShell restores into the user's interactive zsh, whose
+// startup can swallow keys typed before its prompt is ready.
+func TestRestoreWithLoginShell(t *testing.T) {
+	if _, err := os.Stat("/bin/zsh"); err != nil {
+		t.Skip("zsh not installed")
+	}
+	e := newTestEnv(t)
+	e.tm = newTestTmuxShell(t, "/bin/zsh")
+	for i := range 2 {
+		en := e.manualEntry("base", 10+i, "w", t.TempDir(), "tiled")
+		en.Panes[0].Claude.SessionID = "zsh-" + string(rune('a'+i))
+		if err := e.q.Save(en); err != nil {
+			t.Fatal(err)
+		}
+		script, log := fakeClaude(t)
+		if _, err := e.restorer(script).Restore(en.ID); err != nil {
+			t.Fatal(err)
+		}
+		waitForFile(t, log, "--resume "+en.Panes[0].Claude.SessionID)
+	}
+}
