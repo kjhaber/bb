@@ -49,33 +49,33 @@ func TestDescribeWindow(t *testing.T) {
 
 func TestNewSessionAndWindowIndexes(t *testing.T) {
 	tm := newTestTmux(t)
-	if tm.HasSession("my.proj") {
+	if tm.HasSession("my-proj") {
 		t.Fatal("session should not exist yet")
 	}
-	win, pane, idx, err := tm.NewSession("my.proj", t.TempDir())
+	win, pane, idx, err := tm.NewSession("my-proj", t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if win == "" || pane == "" || idx != 0 {
 		t.Fatalf("got %q %q %d", win, pane, idx)
 	}
-	if !tm.HasSession("my.proj") || tm.HasSession("my") {
+	if !tm.HasSession("my-proj") || tm.HasSession("my") {
 		t.Fatal("HasSession exact match failed")
 	}
-	if err := tm.MoveWindow(win, "=my.proj:5"); err != nil {
+	if err := tm.MoveWindow(win, "=my-proj:5"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := tm.NewWindow("=my.proj:2", t.TempDir()); err != nil {
+	if _, _, err := tm.NewWindow("=my-proj:2", t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
-	idxs, err := tm.WindowIndexes("my.proj")
+	idxs, err := tm.WindowIndexes("my-proj")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(idxs) != 2 || idxs[0] != 2 || idxs[1] != 5 {
 		t.Fatalf("indexes = %v", idxs)
 	}
-	ids, err := tm.SessionWindowIDs("my.proj")
+	ids, err := tm.SessionWindowIDs("my-proj")
 	if err != nil || len(ids) != 2 {
 		t.Fatalf("ids = %v, %v", ids, err)
 	}
@@ -93,8 +93,12 @@ func TestSendKeysLiteral(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for {
 		out := tmuxOut(t, tm, "capture-pane", "-p", "-t", pane)
-		if strings.Contains(out, "\na  b") || strings.HasPrefix(out, "a  b") {
-			return
+		// The shell may print its prompt after the typed-ahead line, so the
+		// output can land on the prompt line ("$ a  b").
+		for line := range strings.SplitSeq(out, "\n") {
+			if strings.TrimPrefix(line, "$ ") == "a  b" {
+				return
+			}
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("output never appeared:\n%s", out)

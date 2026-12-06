@@ -112,14 +112,14 @@ func TestRestoreRoundTrip(t *testing.T) {
 
 func TestRestoreRecreatesSession(t *testing.T) {
 	e := newTestEnv(t)
-	en := e.manualEntry("my.proj", 4, "w", t.TempDir(), "tiled")
+	en := e.manualEntry("my-proj", 4, "w", t.TempDir(), "tiled")
 	script, log := fakeClaude(t)
 	res, err := e.restorer(script).Restore(en.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	info, _ := e.tm.DescribeWindow(res.WindowID)
-	if info.Session != "my.proj" || info.Index != 4 || len(info.Panes) != 2 {
+	if info.Session != "my-proj" || info.Index != 4 || len(info.Panes) != 2 {
 		t.Fatalf("info = %+v", info)
 	}
 	waitForFile(t, log, "--resume manual-1")

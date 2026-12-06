@@ -53,6 +53,10 @@ make install          # copies build/bb to ~/.local/bin/bb
 
 Requires Go 1.26+ and tmux 3.2+.
 
+tmux 3.6 and earlier rewrite `.` and `:` in session names to `_`, while 3.7+
+keeps them. A window shelved from a dotted session under tmux 3.7+ may not
+restore into that session under an older tmux.
+
 ## Usage
 
 ### TUI keys
