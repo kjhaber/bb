@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 var testSocketCounter atomic.Int64
@@ -33,4 +34,63 @@ func tmuxOut(t *testing.T, tm Tmux, args ...string) string {
 		t.Fatalf("tmux %v: %v", args, err)
 	}
 	return out
+}
+
+// testEnv bundles an isolated tmux server, fake Claude state and a temp queue.
+type testEnv struct {
+	t     *testing.T
+	tm    Tmux
+	cf    claudeFixture
+	q     Queue
+	nextP int
+}
+
+func newTestEnv(t *testing.T) *testEnv {
+	t.Helper()
+	return &testEnv{t: t, tm: newTestTmux(t), cf: newClaudeFixture(t), q: NewQueue(t.TempDir()), nextP: 1000}
+}
+
+func (e *testEnv) shelver() Shelver {
+	return Shelver{Tmux: e.tm, Claude: e.cf.claude(), Queue: e.q, Now: time.Now}
+}
+
+// window creates a window in session "base" named name with 1+extraPanes panes.
+// claudePanes lists pane positions that run a fake Claude session with the given status.
+// Returns the window id and the Claude session ids in pane order.
+func (e *testEnv) window(name, status string, extraPanes int, claudePanes ...int) (string, []string) {
+	e.t.Helper()
+	dir := e.t.TempDir()
+	win, _, err := e.tm.NewWindow("=base:", dir)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	for range extraPanes {
+		if _, err := e.tm.SplitWindow(win, dir); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+	if err := e.tm.RenameWindow(win, name); err != nil {
+		e.t.Fatal(err)
+	}
+	info, err := e.tm.DescribeWindow(win)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	var ids []string
+	for _, p := range claudePanes {
+		e.nextP++
+		id := fmt.Sprintf("sess-%s-%d", slugify(name), p)
+		e.cf.session(e.nextP, map[string]any{
+			"sessionId": id, "cwd": info.Panes[p].Cwd, "kind": "interactive", "name": name,
+			"status": status, "tmux": "base:" + win + "." + info.Panes[p].ID,
+		})
+		e.cf.transcript(id, summaryLine("2026-12-05T10:10:00Z", "Recap for "+id+"."))
+		ids = append(ids, id)
+	}
+	return win, ids
+}
+
+func (e *testEnv) windowExists(win string) bool {
+	_, err := e.tm.DescribeWindow(win)
+	return err == nil
 }
