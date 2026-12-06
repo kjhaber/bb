@@ -1,0 +1,50 @@
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - main: ./src/
+    binary: bb
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - formats:
+      - tar.gz
+    name_template: "bb_{{.Version}}_{{.Os}}_{{.Arch}}"
+
+brews:
+  - name: bb
+    directory: Formula
+    repository:
+      owner: kjhaber
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/kjhaber/bb
+    description: "Back-burner Claude Code tmux windows"
+    license: MIT
+    install: |
+      bin.install "bb"
+    test: |
+      system "#{bin}/bb", "--version"
+
+checksum:
+  name_template: "bb_{{.Version}}_checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
