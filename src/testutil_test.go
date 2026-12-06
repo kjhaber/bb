@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -93,4 +94,17 @@ func (e *testEnv) window(name, status string, extraPanes int, claudePanes ...int
 func (e *testEnv) windowExists(win string) bool {
 	_, err := e.tm.DescribeWindow(win)
 	return err == nil
+}
+
+// endClaude simulates Claude exiting by removing the session files for ids.
+func (e *testEnv) endClaude(ids ...string) {
+	e.t.Helper()
+	live, _ := e.cf.claude().LiveSessions()
+	for _, s := range live {
+		for _, id := range ids {
+			if s.SessionID == id {
+				_ = os.Remove(filepath.Join(e.cf.dir, "sessions", itoa(s.PID)+".json"))
+			}
+		}
+	}
 }

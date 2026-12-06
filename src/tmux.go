@@ -37,7 +37,7 @@ type TmuxAPI interface {
 	NewSession(session, cwd string) (windowID, paneID string, index int, err error)
 	NewWindow(target, cwd string) (windowID, paneID string, err error)
 	MoveWindow(windowID, target string) error
-	SplitWindow(windowID, cwd string) (paneID string, err error)
+	SplitWindow(target, cwd string) (paneID string, err error)
 	SelectLayout(windowID, layout string) error
 	RenameWindow(windowID, name string) error
 	SendKeys(paneID, text string) error
@@ -196,9 +196,9 @@ func (t Tmux) MoveWindow(windowID, target string) error {
 	return err
 }
 
-// SplitWindow adds a pane to the window, started in cwd.
-func (t Tmux) SplitWindow(windowID, cwd string) (string, error) {
-	return t.run("split-window", "-d", "-t", windowID, "-c", cwd, "-P", "-F", "#{pane_id}")
+// SplitWindow splits the target pane (or window's active pane), starting the new pane in cwd; the new pane follows the target in index order.
+func (t Tmux) SplitWindow(target, cwd string) (string, error) {
+	return t.run("split-window", "-d", "-t", target, "-c", cwd, "-P", "-F", "#{pane_id}")
 }
 
 // SelectLayout applies a layout name or layout string.

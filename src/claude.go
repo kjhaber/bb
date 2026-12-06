@@ -18,6 +18,7 @@ type ClaudeSession struct {
 	Name      string
 	Status    string
 	PaneID    string // tmux pane id ("%12"), empty when not in tmux
+	Window    string // tmux "session:@window" part of the tmux field
 }
 
 // Claude reads Claude Code's on-disk state under ConfigDir.
@@ -66,6 +67,7 @@ func (c Claude) LiveSessions() ([]ClaudeSession, error) {
 		out = append(out, ClaudeSession{
 			PID: rec.PID, SessionID: rec.SessionID, Cwd: rec.Cwd, Name: rec.Name,
 			Status: rec.Status, PaneID: paneIDFromTmuxField(rec.Tmux),
+			Window: windowFromTmuxField(rec.Tmux),
 		})
 	}
 	return out, nil
@@ -196,4 +198,12 @@ func trimRecap(s string) string {
 		s = string(r[:recapMaxRunes]) + "…"
 	}
 	return strings.TrimSpace(s)
+}
+
+// windowFromTmuxField returns the "session:@window" part of Claude's tmux field.
+func windowFromTmuxField(s string) string {
+	if i := strings.LastIndex(s, ".%"); i >= 0 {
+		return s[:i]
+	}
+	return s
 }
