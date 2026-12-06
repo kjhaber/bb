@@ -133,6 +133,8 @@ func (r Restorer) fillWindow(e Entry, win, firstPane string, cwds []string) erro
 			return err
 		}
 		panes = append(panes, p)
+		// Re-tile after each split so the newest pane never runs out of room.
+		_ = r.Tmux.SelectLayout(win, "tiled")
 	}
 	if err := r.Tmux.SelectLayout(win, e.Layout); err != nil {
 		if err := r.Tmux.SelectLayout(win, "tiled"); err != nil {

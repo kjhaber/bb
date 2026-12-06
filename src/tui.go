@@ -249,8 +249,8 @@ func (m Model) View() string {
 	} else {
 		listW := max(m.width*2/5, 24)
 		prevW := max(m.width-listW-4, 20)
-		list := styleBorder.Width(listW - 2).Height(bodyH).Render(m.renderList(listW - 4))
-		prev := styleBorder.Width(prevW - 2).Height(bodyH).Render(m.renderPreview(prevW - 4))
+		list := styleBorder.Width(listW - 2).Height(bodyH).Render(m.renderList(listW-4, bodyH))
+		prev := styleBorder.Width(prevW - 2).Height(bodyH).Render(m.renderPreview(prevW-4, bodyH))
 		body = lipgloss.JoinHorizontal(lipgloss.Top, list, prev)
 	}
 	return styleTitle.Render("bb — back burner") + "\n" + body + "\n" + footer
@@ -264,9 +264,11 @@ func truncate(s string, w int) string {
 	return string(r[:max(w-1, 0)]) + "…"
 }
 
-func (m Model) renderList(w int) string {
+func (m Model) renderList(w, h int) string {
 	var b strings.Builder
-	for i, it := range m.items {
+	start := max(m.cursor-h+1, 0)
+	for i := start; i < len(m.items) && i < start+h; i++ {
+		it := m.items[i]
 		var line string
 		if it.Entry == nil {
 			line = "⚠ unreadable: " + it.ID
@@ -283,7 +285,20 @@ func (m Model) renderList(w int) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-func (m Model) renderPreview(w int) string {
+func (m Model) renderPreview(w, h int) string {
+	return clipLines(m.preview(w), h)
+}
+
+// clipLines keeps at most h lines of s.
+func clipLines(s string, h int) string {
+	lines := strings.Split(s, "\n")
+	if len(lines) > h {
+		lines = lines[:h]
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (m Model) preview(w int) string {
 	it, ok := m.selected()
 	if !ok {
 		return ""

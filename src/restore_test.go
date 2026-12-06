@@ -299,3 +299,33 @@ func TestRestoreWithLoginShell(t *testing.T) {
 		waitForFile(t, log, "--resume "+en.Panes[0].Claude.SessionID)
 	}
 }
+
+func TestRestoreManyPanes(t *testing.T) {
+	e := newTestEnv(t)
+	en := e.manualEntry("fresh", 0, "many", t.TempDir(), "tiled")
+	for i := 2; i < 8; i++ {
+		en.Panes = append(en.Panes, PaneEntry{Index: i, Cwd: en.Panes[0].Cwd, Command: "zsh"})
+	}
+	if err := e.q.Save(en); err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.restorer("true").Restore(en.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := e.tm.DescribeWindow(res.WindowID); len(info.Panes) != 8 {
+		t.Fatalf("panes = %d", len(info.Panes))
+	}
+}
+
+func TestRestoreDashName(t *testing.T) {
+	e := newTestEnv(t)
+	en := e.manualEntry("base", 7, "-wip", t.TempDir(), "tiled")
+	res, err := e.restorer("true").Restore(en.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := e.tm.DescribeWindow(res.WindowID); info.Name != "-wip" {
+		t.Fatalf("name = %q", info.Name)
+	}
+}

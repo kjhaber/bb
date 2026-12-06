@@ -209,7 +209,7 @@ func (t Tmux) SelectLayout(windowID, layout string) error {
 
 // RenameWindow sets the window name.
 func (t Tmux) RenameWindow(windowID, name string) error {
-	_, err := t.run("rename-window", "-t", windowID, name)
+	_, err := t.run("rename-window", "-t", windowID, "--", name)
 	return err
 }
 

@@ -2,11 +2,13 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 type fakeActions struct {
@@ -231,4 +233,35 @@ func TestViewEmptyAndUnreadable(t *testing.T) {
 	if !strings.Contains(m.View(), "unreadable") {
 		t.Fatalf("view:\n%s", m.View())
 	}
+}
+
+func manyItems(n int) []Item {
+	var items []Item
+	for i := range n {
+		e := sampleEntry(time.Now().Add(-time.Duration(i)*time.Minute), fmt.Sprintf("win-%02d", i))
+		e.Panes[0].Claude.Summary = strings.Repeat("recap line\n", 5)
+		items = append(items, Item{ID: e.ID, Entry: &e})
+	}
+	return items
+}
+
+func TestViewFitsAndScrolls(t *testing.T) {
+	m := NewModel(&fakeActions{items: manyItems(50)}, "")
+	tm, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	m = tm.(Model)
+	check := func(want string) {
+		t.Helper()
+		v := m.View()
+		if h := lipgloss.Height(v); h > 20 {
+			t.Fatalf("view height %d > 20", h)
+		}
+		if !strings.Contains(v, "bb — back burner") || !strings.Contains(v, want) {
+			t.Fatalf("view missing title or %q:\n%s", want, v)
+		}
+	}
+	check("win-00")
+	for range 30 {
+		m, _ = press(m, "down")
+	}
+	check("win-30")
 }
