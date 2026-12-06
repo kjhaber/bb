@@ -112,10 +112,7 @@ func readTailLines(path string, maxBytes int64) ([][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	offset := info.Size() - maxBytes
-	if offset < 0 {
-		offset = 0
-	}
+	offset := max(info.Size()-maxBytes, 0)
 	buf := make([]byte, info.Size()-offset)
 	if _, err := f.ReadAt(buf, offset); err != nil && err != io.EOF {
 		return nil, err
